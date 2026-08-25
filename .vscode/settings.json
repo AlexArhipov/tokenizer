@@ -1,0 +1,13 @@
+{
+  "solidity.packageDefaultDependenciesContractsDirectory": "",
+  "solidity.packageDefaultDependenciesDirectory": "node_modules",
+  "files.exclude": {
+    "artifacts": true,
+    "cache": true,
+    "types": true
+  },
+  "[solidity]": {
+    "editor.tabSize": 4,
+    "editor.formatOnSave": true
+  }
+}

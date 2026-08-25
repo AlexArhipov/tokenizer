@@ -1,0 +1,21 @@
+{
+  "name": "tokenizer42",
+  "version": "1.0.0",
+  "description": "42 School Tokenizer project - BEP-20 token on BNB Smart Chain",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run deployment/deploy.js",
+    "deploy:testnet": "hardhat run deployment/deploy.js --network bscTestnet"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^3.0.7",
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^17.4.2",
+    "hardhat": "^3.14.0"
+  }
+}
