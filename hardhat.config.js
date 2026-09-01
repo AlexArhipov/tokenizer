@@ -34,6 +34,17 @@ export default {
       url: configVariable("BSC_TESTNET_RPC_URL"),
       accounts: [configVariable("DEPLOYER_PRIVATE_KEY")],
     },
+
+    // Ethereum Sepolia. Secondary target: the same source deployed unchanged on a
+    // second EVM chain, which is what "BEP-20 is ERC-20" means in practice.
+    // The RPC endpoint is a public node, so it is not a secret and is inlined here.
+    sepolia: {
+      type: "http",
+      chainType: "l1",
+      chainId: 11155111,
+      url: "https://ethereum-sepolia-rpc.publicnode.com",
+      accounts: [configVariable("DEPLOYER_PRIVATE_KEY")],
+    },
   },
 
   // Etherscan's multichain API v2 covers BscScan, so one Etherscan key is enough.

@@ -6,7 +6,7 @@
 
 ## 1. Abstract
 
-Avivien42 (`AVI42`) is a fungible BEP-20 token deployed on the BNB Smart Chain Testnet. It
+Avivien42 (`AVI42`) is a fungible ERC-20 token deployed on the Ethereum Sepolia test network. It
 is an **educational asset**: it exists to demonstrate the full lifecycle of a token —
 design, implementation, testing, deployment, source verification and usage — and it
 carries no monetary value and makes no financial promise.
@@ -42,8 +42,14 @@ properties are enforced by code rather than by trust in an administrator.
 | Standard | BEP-20 (ERC-20 compatible) |
 | Total supply | 1,000 AVI42 (fixed) |
 | Minting | none - the contract has no mint function |
-| Chain | BNB Smart Chain Testnet (chain id 97) |
-| Contract | `TODO: fill in after deployment` |
+| Chain | Ethereum Sepolia (chain id 11155111) |
+| Contract | `0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b` |
+| Explorer | https://sepolia.etherscan.io/token/0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b |
+| Source | verified on Etherscan, Blockscout and Sourcify |
+
+The contract also implements `getOwner()`, the single function BEP-20 adds on top of
+ERC-20, so the identical source is conformant on BNB Smart Chain as well. The choice of
+chain is therefore a deployment detail, not a property of the token.
 
 The project constraint that the token must contain "42" is satisfied by the name, which
 leaves the supply free to be chosen on its merits rather than on a theme.
@@ -65,7 +71,7 @@ worth stating precisely. A cap bounds how much a holder's share can be diluted; 
 not prevent dilution, and it still requires trusting that the key holding the mint
 privilege is neither malicious nor stolen. Removing the function removes the trust
 assumption entirely: the number in the source is the number that will exist for as long
-as BNB Smart Chain does.
+as Ethereum Sepolia does.
 
 `TOTAL_SUPPLY` is declared as a Solidity `constant`, so it is inlined into the bytecode
 at compile time. There is no storage slot holding it and therefore no way to write a new
@@ -175,7 +181,7 @@ harmless precisely because the role it abandons carries no power.
 | Upgradeability | None. The deployed bytecode is final, so the audit surface is what you read. |
 | `selfdestruct` / `delegatecall` | Neither appears in the contract. |
 | Testing | 18 automated tests covering the ERC-20 surface, every failure path, the fixed supply and the absence of any mint or burnFrom entry point. |
-| Transparency | Source verified on BscScan, so the published code can be checked against the deployed bytecode. |
+| Transparency | Source verified on three independent explorers (Etherscan, Blockscout, Sourcify), so the published code can be checked against the deployed bytecode without trusting any single one of them. |
 | Key management | Deployment key kept out of the repository, in a git-ignored `.env` or Hardhat's encrypted keystore. |
 
 ### Known accepted limitation: the ERC-20 approve race
@@ -210,5 +216,5 @@ change - `renounceOwnership()` is inherited and simply clears the issuer label.
 
 Avivien42 is a student project deployed on a **test network**. It has no monetary value,
 is not an investment, is not backed by any asset, and is not offered for sale. The
-tokens used to pay for gas (tBNB) are themselves valueless test coins obtained from a
-public faucet. Nothing in this document is financial advice.
+coins used to pay for gas (Sepolia ETH) are themselves valueless test coins obtained
+from a public faucet. Nothing in this document is financial advice.

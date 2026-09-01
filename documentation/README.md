@@ -55,21 +55,39 @@ npx hardhat run deployment/deploy.js
 Do **not** reuse a wallet that holds real funds. In MetaMask: *Account menu ->
 Add account -> Add a new account*. This account exists only for this project.
 
-### 4.2 Add BNB Smart Chain Testnet to MetaMask
+### 4.2 Add Ethereum Sepolia to MetaMask
+
+Sepolia is a built-in network in MetaMask: enable *Show test networks* in the network
+list and it appears there, no manual entry required. Its parameters, for reference or
+for another wallet:
 
 | Field | Value |
 |---|---|
-| Network name | BNB Smart Chain Testnet |
+| Network name | Ethereum Sepolia |
 | RPC URL | `https://data-seed-prebsc-1-s1.bnbchain.org:8545` |
-| Chain ID | `97` |
-| Currency symbol | `tBNB` |
-| Block explorer | `https://testnet.bscscan.com` |
+| Chain ID | `11155111` |
+| Currency symbol | `SepoliaETH` |
+| Block explorer | `https://sepolia.etherscan.io` |
 
-### 4.3 Get free tBNB
+To deploy to BNB Smart Chain Testnet instead, use chain ID `97`, currency `tBNB`, RPC
+`https://data-seed-prebsc-1-s1.bnbchain.org:8545` and explorer
+`https://testnet.bscscan.com`. That network is configured in `hardhat.config.js` as
+`bscTestnet` and needs no change to the contract.
 
-Go to the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet), paste the
-address of the throwaway account and claim. tBNB has no monetary value; it only pays
-for gas on the test network. A deployment costs a small fraction of one tBNB.
+### 4.3 Get free test ETH
+
+Claim from a Sepolia faucet - [dev.chain.link/faucet](https://dev.chain.link/faucet)
+(pick the *Native* tab), [sepoliafaucet.com](https://sepoliafaucet.com) or
+[faucet.quicknode.com](https://faucet.quicknode.com) - by pasting the address of the
+throwaway account.
+
+Sepolia ETH has no monetary value; it only pays for gas on the test network. This
+deployment cost **0.00079 SepoliaETH**, so a single faucet claim of 0.05 covers roughly
+sixty deployments.
+
+> The BNB Chain faucet now requires a minimum balance of real BNB on mainnet and was
+> out of funds when this project was deployed, which is why Sepolia is the primary
+> network here. See the *Why Ethereum Sepolia* section of the root `README.md`.
 
 ### 4.4 Export the private key
 
@@ -83,6 +101,9 @@ cp .env.example .env
 BSC_TESTNET_RPC_URL=https://data-seed-prebsc-1-s1.bnbchain.org:8545
 DEPLOYER_PRIVATE_KEY=0xyour_throwaway_private_key
 ETHERSCAN_API_KEY=your_etherscan_api_key
+
+# The Sepolia RPC endpoint is a public node and is inlined in hardhat.config.js,
+# so no variable is needed for it.
 ```
 
 > `.env` is listed in `.gitignore` and must never be committed. Verify with
@@ -105,32 +126,41 @@ and falls back to environment variables, so either method works.
 ## 5. Deploying
 
 ```bash
-npx hardhat run deployment/deploy.js --network bscTestnet
+npx hardhat run deployment/deploy.js --network sepolia
 ```
 
 The script prints the deployer address and balance, refuses to continue on a zero
 balance, deploys the contract, then prints the contract address, the transaction hash,
 the token metadata, the explorer link and the exact command needed to verify the source.
 
-Copy the contract address into the table at the top of the root `README.md`.
+Copy the contract address into the table at the top of the root `README.md` and record
+the run in [`../deployment/DEPLOYMENT_LOG.md`](../deployment/DEPLOYMENT_LOG.md).
+
+Replacing `--network sepolia` with `--network bscTestnet` deploys the identical source
+to BNB Smart Chain Testnet; nothing else changes.
 
 ---
 
-## 6. Verifying the source on BscScan
+## 6. Verifying the source
 
-Verification publishes the Solidity source next to the bytecode, so anyone can read
-what the contract actually does. An unverified token contract is, correctly, treated
-as suspicious.
+Verification publishes the Solidity source next to the bytecode, so anyone can read what
+the contract actually does. An unverified token contract is, correctly, treated as
+suspicious.
 
-Get a free API key at [etherscan.io/apidashboard](https://etherscan.io/apidashboard)
-(the multichain v2 API covers BscScan), put it in `.env`, then:
+Get a free API key at [etherscan.io/apidashboard](https://etherscan.io/apidashboard) —
+the multichain v2 API covers Sepolia and BscScan alike — put it in `.env`, then:
 
 ```bash
-npx hardhat verify --network bscTestnet <CONTRACT_ADDRESS> <INITIAL_OWNER_ADDRESS>
+npx hardhat verify --network sepolia <CONTRACT_ADDRESS> <INITIAL_OWNER_ADDRESS>
 ```
 
 The second argument is the constructor argument — the address that received ownership
-and the initial supply, i.e. the deployer.
+and the whole supply, i.e. the deployer.
+
+One command submits to three verifiers: Etherscan, Blockscout and Sourcify. Etherscan may
+answer `does not have bytecode` for the first minute or two after deployment — that is
+its indexer lagging behind the chain, not a configuration error. Re-run the same command
+and it succeeds.
 
 > If verification fails, the cause is almost always a settings mismatch. The optimizer
 > must be **enabled with `runs: 200`** and the compiler must be **0.8.28** — both are
@@ -152,7 +182,7 @@ decimals (`18`) are read from the contract automatically. The deployer balance o
 Send tokens from MetaMask like any other asset, or from the Hardhat console:
 
 ```bash
-npx hardhat console --network bscTestnet
+npx hardhat console --network sepolia
 ```
 
 ```js
@@ -231,8 +261,9 @@ change that can ever occur is a burn, which lowers `totalSupply()` permanently.
 
 | Symptom | Cause and fix |
 |---|---|
-| `Deployer has a zero balance` | The account has no tBNB. Claim from the faucet (section 4.3). |
+| `Deployer has a zero balance` | The account has no test ETH. Claim from a faucet (section 4.3). |
 | `insufficient funds for gas` | Same cause — the balance is too small for the gas price. |
+| `does not have bytecode` on verify | The explorer has not indexed the contract yet. Wait a minute and re-run the same command. |
 | `invalid private key` | `DEPLOYER_PRIVATE_KEY` is malformed. It must be 64 hex characters, `0x`-prefixed. |
 | `Configuration variable ... not found` | The variable is missing from both `.env` and the keystore. See section 4.4. |
 | Verification: `already verified` | The identical bytecode was verified before. Nothing to do. |

@@ -7,6 +7,7 @@ import { network } from "hardhat";
 const EXPLORERS = {
   97: "https://testnet.bscscan.com",
   56: "https://bscscan.com",
+  11155111: "https://sepolia.etherscan.io",
 };
 
 async function main() {

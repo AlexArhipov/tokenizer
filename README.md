@@ -1,7 +1,7 @@
 # Tokenizer — Avivien42 (AVI42)
 
-A BEP-20 token built for the 42 School **Tokenizer** project, deployed on the
-**BNB Smart Chain Testnet**.
+An ERC-20 / BEP-20 token built for the 42 School **Tokenizer** project, deployed and
+verified on the **Ethereum Sepolia** public test network.
 
 | | |
 |---|---|
@@ -10,10 +10,12 @@ A BEP-20 token built for the 42 School **Tokenizer** project, deployed on the
 | **Decimals** | 18 |
 | **Total supply** | 1,000 AVI42 — fixed, minted once at deployment |
 | **Minting** | none — the contract has no mint function |
-| **Standard** | BEP-20 (the ERC-20 interface plus `getOwner()`) |
-| **Network** | BNB Smart Chain Testnet (chain id `97`) |
-| **Contract address** | `TODO: fill in after deployment` |
-| **Block explorer** | `TODO: https://testnet.bscscan.com/token/<address>` |
+| **Standard** | ERC-20, plus `getOwner()` so the same source is also BEP-20 conformant |
+| **Network** | Ethereum Sepolia (chain id `11155111`) |
+| **Contract address** | [`0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b`](https://sepolia.etherscan.io/token/0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b) |
+| **Block explorer** | [Etherscan](https://sepolia.etherscan.io/token/0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b) — source verified ✅ |
+| **Also verified on** | [Blockscout](https://eth-sepolia.blockscout.com/address/0xc03b51037d62FDD8196265Ce0c4911B4C45DA91b#code) and Sourcify |
+| **Deployment tx** | [`0x94413a72…cf335ff1`](https://sepolia.etherscan.io/tx/0x94413a72bc78dc5b37b230d599a68d38d72aa990d5082e6b64bcf683cf335ff1) |
 
 ## Repository layout
 
@@ -21,32 +23,48 @@ A BEP-20 token built for the 42 School **Tokenizer** project, deployed on the
 .
 ├── README.md          # this file — the choices made and why
 ├── code/              # the smart contract source
-├── deployment/        # deployment and verification scripts
+├── deployment/        # deployment script + the log of the actual deployment
 ├── documentation/     # user guide + whitepaper
 └── test/              # automated test suite (18 tests)
 ```
 
 ## Choices and the reasons behind them
 
-### Why BNB Smart Chain Testnet
+### Why Ethereum Sepolia
 
-The subject ships in partnership with BNB Chain and links its faucet, so BSC is the
-intended target. Concretely it wins on three points:
+The subject leaves the chain free — it asks only that the standard of the chosen chain
+be respected, and names *"ERC20 for ETH or BEP-20 for BSC"* as its two examples. Both
+were viable here, and the contract is written so that it satisfies either.
 
-- **Free to use.** The BNB Chain faucet hands out tBNB with no minimum-balance
-  requirement, so the whole project can be built without touching real money — which
-  the subject explicitly requires.
-- **EVM compatible.** BSC runs the same EVM as Ethereum, so the entire mature Ethereum
-  tooling stack (Solidity, Hardhat, OpenZeppelin, MetaMask, BscScan) works unchanged.
-- **BEP-20 == ERC-20.** BEP-20 is the ERC-20 interface applied to BSC. The same contract
-  is therefore valid on any EVM chain, which keeps the work portable.
+Sepolia was chosen for three reasons:
+
+- **No real money, and reliably so.** The subject forbids spending real funds, so the
+  deployment has to run on a faucet-funded account. BNB Chain's testnet faucet now
+  requires a minimum balance of real BNB on mainnet and was empty when this project was
+  deployed; Sepolia's faucets dispense freely. A test network you cannot actually
+  transact on is not a usable target — including on the day of the defense, when the
+  token has to be demonstrated live.
+- **The reference EVM chain.** Sepolia is Ethereum's own test network, maintained by the
+  Ethereum foundation and used by most of the ecosystem. Solidity, Hardhat, OpenZeppelin,
+  MetaMask and Etherscan are all built for it first.
+- **Three independent verifications.** The source is published and matched against the
+  deployed bytecode on Etherscan, Blockscout and Sourcify. Anyone can check the contract
+  on the explorer of their choice rather than trusting a single one.
+
+**The same source also runs on BNB Smart Chain.** BEP-20 is the ERC-20 interface with one
+addition, `getOwner()`, which this contract implements — see
+[`code/Avivien42.sol`](code/Avivien42.sol). `hardhat.config.js` keeps the BSC Testnet
+network configured, so deploying there is the same command with a different `--network`
+flag and no change to a single line of Solidity. That portability is the actual content
+of the claim "BEP-20 is ERC-20", and it is the reason the choice of chain is a
+deployment detail rather than a design decision.
 
 ### Why Solidity
 
 Solidity is the language the EVM ecosystem is actually written in. Every audited
 library, every tutorial and every verification tool assumes it. Picking anything else
-(Vyper, Yul) would mean giving up OpenZeppelin and BscScan's Solidity verifier for no
-benefit at this scale.
+(Vyper, Yul) would mean giving up OpenZeppelin and the explorers' Solidity verifiers for
+no benefit at this scale.
 
 ### Why Hardhat
 
@@ -58,7 +76,8 @@ Hardhat was chosen over Truffle and Remix because:
   requires a git repository with reproducible, reviewable scripts. Remix does not give
   you a committed deployment script or a test suite.
 - **Hardhat** gives an in-process EVM for fast tests, a scriptable deployment flow, and
-  `hardhat-verify` for one-command source verification on BscScan.
+  `hardhat-verify`, which verified this contract on Etherscan, Blockscout and Sourcify
+  with a single command.
 
 Foundry would have been a reasonable alternative; Hardhat was preferred because the
 project's tooling (Node.js, npm) was already present and its JavaScript scripts are
@@ -136,15 +155,19 @@ npx hardhat build            # compile the contract
 npx hardhat test             # run the 18-test suite
 ```
 
-Deploying to BNB Smart Chain Testnet:
+Deploying and verifying:
 
 ```bash
-cp .env.example .env         # then fill in your RPC URL and a throwaway private key
-npx hardhat run deployment/deploy.js --network bscTestnet
+cp .env.example .env         # then fill in a throwaway private key and an Etherscan key
+npx hardhat run deployment/deploy.js --network sepolia
+npx hardhat verify --network sepolia <CONTRACT_ADDRESS> <OWNER_ADDRESS>
 ```
 
-Full step-by-step instructions — including getting free tBNB, verifying the source on
-BscScan and adding the token to MetaMask — are in
+Swap `--network sepolia` for `--network bscTestnet` to deploy the identical source to
+BNB Smart Chain Testnet instead; both networks are configured in `hardhat.config.js`.
+
+Full step-by-step instructions — including getting free test ETH, verifying the source
+and adding the token to MetaMask — are in
 [`documentation/README.md`](documentation/README.md).
 
 ## Documentation
@@ -153,5 +176,7 @@ BscScan and adding the token to MetaMask — are in
   verification and usage guide.
 - [`documentation/whitepaper.md`](documentation/whitepaper.md) — what the token
   represents, its supply policy and its governance model.
+- [`deployment/DEPLOYMENT_LOG.md`](deployment/DEPLOYMENT_LOG.md) — what was deployed,
+  where, at what cost, and the post-deployment checks.
 - [`documentation/defense-qa.md`](documentation/defense-qa.md) — question-and-answer sheet
   (in Russian) covering the blockchain concepts and every design decision made here.
