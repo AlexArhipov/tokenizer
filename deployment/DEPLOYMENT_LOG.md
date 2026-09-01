@@ -74,6 +74,33 @@ State read directly from the chain over RPC, not from the explorer UI:
 - [x] ABI contains no `mint` and no `burnFrom`
 - [x] source verified on three explorers
 
+## Operations performed after deployment
+
+The token was exercised on the live network. Every one of these is permanently visible in
+the contract's `Token Transfers` tab.
+
+| Block | Amount | From → To | How |
+|---|---|---|---|
+| 11613535 | 1,000 AVI42 | `0x0` → deployer | mint in the constructor |
+| 11613757 | 10 AVI42 | deployer → `0x298cCA70…9a2C` | MetaMask |
+| 11613844 | 5 AVI42 | deployer → `0x298cCA70…9a2C` | `deployment/ops/transfer.js` |
+| 11613860 | 42 AVI42 | deployer → `0x0` | `deployment/ops/burn.js` |
+
+Resulting state:
+
+```
+totalSupply()  :  958 AVI42   <- live state, lowered by the burn
+TOTAL_SUPPLY() : 1000 AVI42   <- constant in the bytecode, unchanged
+deployer       :  943 AVI42
+0x298cCA70…    :   15 AVI42
+```
+
+Two details worth pointing at during a review. The mint appears as a transfer *from* the
+zero address and the burn as a transfer *to* it — that symmetry is how the ERC-20 standard
+signals creation and destruction, and it is what block explorers index. And the two
+transfers left `totalSupply` untouched: only the burn moved it, and nothing can move it
+back up.
+
 ## Notes
 
 **Why Sepolia and not BNB Smart Chain Testnet.** The subject leaves the chain free and

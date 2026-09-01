@@ -214,9 +214,16 @@ the token can be demonstrated reproducibly instead of by clicking through a webs
 one prints the relevant state before and after, with the transaction hash and an explorer
 link.
 
+Parameters are passed as environment variables, which the two shells spell differently.
+
+**bash / zsh** (macOS, Linux, Git Bash on Windows):
+
 ```bash
 # read everything: metadata, supply, and the list of callable functions
 npx hardhat run deployment/ops/state.js --network sepolia
+
+# show the failure paths - sends nothing, spends no gas
+npx hardhat run deployment/ops/revert.js --network sepolia
 
 # move tokens
 TO=0xRecipient AMOUNT=10 npx hardhat run deployment/ops/transfer.js --network sepolia
@@ -226,16 +233,35 @@ AMOUNT=42 npx hardhat run deployment/ops/burn.js --network sepolia
 
 # grant a spender an allowance
 SPENDER=0xSpender AMOUNT=50 npx hardhat run deployment/ops/approve.js --network sepolia
-
-# show the failure paths - costs nothing, sends nothing
-npx hardhat run deployment/ops/revert.js --network sepolia
 ```
 
-On PowerShell, set the variables first:
+**PowerShell** (the default terminal on Windows). It has no inline `VAR=value command`
+form: the variable is assigned first, then the command runs, separated by `;`.
 
 ```powershell
+# read everything: metadata, supply, and the list of callable functions
+npx hardhat run deployment/ops/state.js --network sepolia
+
+# show the failure paths - sends nothing, spends no gas
+npx hardhat run deployment/ops/revert.js --network sepolia
+
+# move tokens
+$env:TO="0xRecipient"; $env:AMOUNT="10"; npx hardhat run deployment/ops/transfer.js --network sepolia
+
+# destroy your own tokens, permanently
 $env:AMOUNT="42"; npx hardhat run deployment/ops/burn.js --network sepolia
+
+# grant a spender an allowance
+$env:SPENDER="0xSpender"; $env:AMOUNT="50"; npx hardhat run deployment/ops/approve.js --network sepolia
 ```
+
+> **PowerShell gotcha.** `$env:` variables persist for the rest of the terminal session,
+> so an `AMOUNT` left over from a transfer will silently be picked up by the next burn.
+> Always set it explicitly, or clear it afterwards:
+>
+> ```powershell
+> Remove-Item Env:AMOUNT, Env:TO, Env:SPENDER -ErrorAction SilentlyContinue
+> ```
 
 `TOKEN_ADDRESS` overrides the contract the scripts talk to; without it they use the
 deployed Avivien42. Adding `--network bscTestnet` runs the same script against BNB Smart
