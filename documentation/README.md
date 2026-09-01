@@ -1,6 +1,6 @@
-# Token42 — User and operator guide
+# Avivien42 — User and operator guide
 
-Everything needed to build, test, deploy, verify and use **Token42 (T42)**.
+Everything needed to build, test, deploy, verify and use **Avivien42 (AVI42)**.
 
 ---
 
@@ -31,13 +31,13 @@ npm install
 ## 3. Build and test
 
 ```bash
-npx hardhat build     # compiles code/Token42.sol -> artifacts/
+npx hardhat build     # compiles code/Avivien42.sol -> artifacts/
 npx hardhat test      # runs the full suite on an in-process EVM
 ```
 
 The test suite covers the ERC-20 surface (transfer, approve, transferFrom and their
-failure cases), minting and the supply cap, burning, and the two-step ownership
-transfer. It runs entirely offline — no network, no keys, no gas.
+failure cases), the fixed supply and the absence of any mint or burnFrom entry point,
+burning, and the two-step ownership transfer. It runs entirely offline — no network, no keys, no gas.
 
 You can also deploy against a throwaway in-memory chain, which is the fastest way to
 sanity-check the deployment script:
@@ -143,9 +143,9 @@ and the initial supply, i.e. the deployer.
 
 ### 7.1 Add it to MetaMask
 
-*Import tokens -> Custom token -> paste the contract address.* The symbol (`T42`) and
+*Import tokens -> Custom token -> paste the contract address.* The symbol (`AVI42`) and
 decimals (`18`) are read from the contract automatically. The deployer balance of
-4,200,000 T42 should appear.
+1,000 AVI42 should appear.
 
 ### 7.2 Transfer
 
@@ -157,7 +157,7 @@ npx hardhat console --network bscTestnet
 
 ```js
 const { ethers } = await network.getOrCreate();
-const token = await ethers.getContractAt("Token42", "<CONTRACT_ADDRESS>");
+const token = await ethers.getContractAt("Avivien42", "<CONTRACT_ADDRESS>");
 
 await token.transfer("0xRecipient", ethers.parseUnits("100", 18));
 await token.balanceOf("0xRecipient");
@@ -166,13 +166,13 @@ await token.balanceOf("0xRecipient");
 ### 7.3 Read the state
 
 ```js
-await token.name();                      // "Token42"
-await token.symbol();                    // "T42"
+await token.name();                      // "Avivien42"
+await token.symbol();                    // "AVI42"
 await token.decimals();                  // 18
 await token.totalSupply();               // current supply, in wei-like units
-await token.MAX_SUPPLY();                // 42,000,000 * 1e18
-await token.remainingMintableSupply();   // how much can still be minted
-await token.owner();                     // the privileged account
+await token.TOTAL_SUPPLY();              // 1,000 * 1e18, the whole supply, fixed
+await token.owner();                     // the issuer (holds no privileges)
+await token.getOwner();                  // same value, BEP-20 spelling
 ```
 
 ---
@@ -183,8 +183,8 @@ await token.owner();                     // the privileged account
 
 | Function | Description |
 |---|---|
-| `name()` | Token name, `"Token42"`. |
-| `symbol()` | Ticker, `"T42"`. |
+| `name()` | Token name, `"Avivien42"`. |
+| `symbol()` | Ticker, `"AVI42"`. |
 | `decimals()` | Always `18`. |
 | `totalSupply()` | Tokens currently in circulation. |
 | `balanceOf(address)` | Balance of an account. |
@@ -195,23 +195,25 @@ await token.owner();                     // the privileged account
 
 Events: `Transfer(from, to, value)`, `Approval(owner, spender, value)`.
 
-### Burning (`ERC20Burnable`)
-
-| Function | Description |
-|---|---|
-| `burn(uint256 amount)` | Destroy tokens held by the caller. |
-| `burnFrom(address account, uint256 amount)` | Destroy tokens from `account`, consuming an allowance. |
-
-### Token42 specific
+### Burning
 
 | Function | Access | Description |
 |---|---|---|
-| `MAX_SUPPLY()` | public constant | Hard cap: `42_000_000 * 1e18`. |
-| `INITIAL_SUPPLY()` | public constant | Minted at deployment: `4_200_000 * 1e18`. |
-| `mint(address to, uint256 amount)` | **owner only** | Create tokens, reverting with `MaxSupplyExceeded` past the cap. |
-| `remainingMintableSupply()` | public view | `MAX_SUPPLY - totalSupply()`. |
+| `burn(uint256 amount)` | any holder | Permanently destroy tokens held by the caller. The account debited is `msg.sender`, so nobody can burn tokens they do not hold. |
 
-Event: `TokensMinted(address indexed to, uint256 amount)`.
+There is no `burnFrom`: OpenZeppelin's `ERC20Burnable` extension is not inherited, because
+this token has no integration that needs an approved spender to destroy somebody else's
+balance.
+
+### Avivien42 specific
+
+| Function | Access | Description |
+|---|---|---|
+| `TOTAL_SUPPLY()` | public constant | The complete supply: `1_000 * 1e18`, minted once in the constructor. |
+| `getOwner()` | public view | The issuer, as required by the BEP-20 specification. Same value as `owner()`. |
+
+There is no `mint` function and no owner-only function of any kind. The only supply
+change that can ever occur is a burn, which lowers `totalSupply()` permanently.
 
 ### Ownership (`Ownable2Step`)
 
@@ -221,7 +223,7 @@ Event: `TokensMinted(address indexed to, uint256 amount)`.
 | `pendingOwner()` | public view | Address that has been offered ownership. |
 | `transferOwnership(address newOwner)` | **owner only** | Offer ownership. Does **not** take effect yet. |
 | `acceptOwnership()` | **pending owner only** | Complete the transfer. |
-| `renounceOwnership()` | **owner only** | Permanently drop the owner role — after this, no further minting is possible. |
+| `renounceOwnership()` | **owner only** | Permanently drop the owner role. Only clears the issuer label; balances, transfers and burns are unaffected. |
 
 ---
 

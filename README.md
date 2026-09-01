@@ -1,16 +1,16 @@
-# Tokenizer — Token42 (T42)
+# Tokenizer — Avivien42 (AVI42)
 
 A BEP-20 token built for the 42 School **Tokenizer** project, deployed on the
 **BNB Smart Chain Testnet**.
 
 | | |
 |---|---|
-| **Token name** | Token42 |
-| **Ticker** | T42 |
+| **Token name** | Avivien42 |
+| **Ticker** | AVI42 |
 | **Decimals** | 18 |
-| **Initial supply** | 4,200,000 T42 |
-| **Max supply** | 42,000,000 T42 (hard cap) |
-| **Standard** | BEP-20 (byte-for-byte compatible with ERC-20) |
+| **Total supply** | 1,000 AVI42 — fixed, minted once at deployment |
+| **Minting** | none — the contract has no mint function |
+| **Standard** | BEP-20 (the ERC-20 interface plus `getOwner()`) |
 | **Network** | BNB Smart Chain Testnet (chain id `97`) |
 | **Contract address** | `TODO: fill in after deployment` |
 | **Block explorer** | `TODO: https://testnet.bscscan.com/token/<address>` |
@@ -23,7 +23,7 @@ A BEP-20 token built for the 42 School **Tokenizer** project, deployed on the
 ├── code/              # the smart contract source
 ├── deployment/        # deployment and verification scripts
 ├── documentation/     # user guide + whitepaper
-└── test/              # automated test suite (17 tests)
+└── test/              # automated test suite (18 tests)
 ```
 
 ## Choices and the reasons behind them
@@ -75,23 +75,51 @@ implementation is audited, is used by a large share of tokens in production, and
 what any reviewer already knows how to read.
 
 Reusing a reviewed implementation and spending the saved effort on the parts that are
-actually specific to this token (the supply cap, the privilege model) is the safer
+actually specific to this token (the supply policy, the privilege model) is the safer
 engineering trade-off. The contract is still fully understood and documented — see
-[`code/Token42.sol`](code/Token42.sol).
+[`code/Avivien42.sol`](code/Avivien42.sol).
+
+### Why 1,000 tokens, and why the supply is fixed
+
+The subject says nothing at all about the supply — it only requires "42" in the name,
+which the token name already carries. Both numbers below are therefore project decisions
+and are defended as such.
+
+**Fixed rather than mintable.** An owner-callable `mint()` would mean that every holder's
+share can be diluted at any moment by a single address. The cap that usually accompanies
+it only bounds the dilution; it does not remove it, and it still asks holders to trust
+that the key behind that address is neither malicious nor stolen. Removing the function
+removes the question: the supply written in the source is the supply that will exist
+forever. That guarantee is verifiable by anybody reading the verified source on BscScan,
+and it does not depend on anyone's good behaviour.
+
+The cost of the decision is accepted knowingly: if more tokens are ever needed, there is
+no way to issue them — a new contract would have to be deployed. For a token whose supply
+policy is "there is no supply policy, it is a constant", that is the point rather than a
+limitation.
+
+**1,000 rather than millions.** Large round supplies in this space are mostly theatre:
+the number is chosen so that a single token looks cheap. This token has no price and no
+market, so there is nothing to stage. 1,000 is a quantity a human can hold in their head,
+and it makes the arithmetic during the defense readable — burn 42 tokens and `totalSupply`
+visibly goes to 958.
+
+Note that a small count costs no precision: with 18 decimals the smallest transferable
+unit is 10⁻¹⁸ of a token, so 1,000 tokens still divide into 10²¹ pieces.
 
 ### Security decisions
 
-The subject asks to think about "ownership and privileges". The privilege model is
-deliberately minimal:
+The subject asks to think about "ownership and privileges". The conclusion reached here
+is that the safest set of privileges is the empty one:
 
 | Decision | Reason |
 |---|---|
-| **Hard cap** `MAX_SUPPLY = 42,000,000`, declared `constant` | Baked into the bytecode. Not even the owner can raise it, so holders have a guarantee that the supply cannot be inflated arbitrarily. |
-| **`Ownable2Step`** instead of `Ownable` | Ownership transfer requires the recipient to call `acceptOwnership()`. A typo in the target address can no longer permanently brick the contract. |
-| **No pause, no blacklist, no forced transfer** | Every privileged function that can touch a user's balance is an attack surface and a rug-pull vector. The owner can only mint (up to the cap) — it can never move or freeze somebody else's tokens. |
-| **`burn` / `burnFrom` from `ERC20Burnable`** | Holders control their own tokens. `burnFrom` still requires an explicit allowance, so nobody can burn another account's balance. |
+| **Fixed supply**, minted once in the constructor | There is no `mint` function anywhere in the contract, so nobody — not the owner, not the deployer — can ever create another token. Holders do not have to trust a promise not to inflate their share: inflation is impossible by construction. |
+| **No privileged functions at all** | The contract contains no `onlyOwner` entry point. There is no mint, no pause, no blacklist and no forced transfer. A stolen owner key gives an attacker no power whatsoever over the token. |
+| **The owner role exists only as BEP-20 `getOwner()`** | BEP-20 extends ERC-20 with `getOwner()`, which identifies who issued the token. Being that on-chain label is the entire purpose of the role here. |
+| **`Ownable2Step`** instead of `Ownable` | Handing the issuer label to a mistyped address would misattribute the token permanently. The two-step handover makes that impossible: the new owner has to accept the role from their own account. |
+| **`burn` written directly, without `ERC20Burnable`** | The OpenZeppelin extension also ships `burnFrom`, which lets an approved spender destroy somebody else's tokens. This token has no integration that needs it, so only `burn` is exposed: the burner is always `msg.sender`, and destroying tokens you do not hold is not merely forbidden but impossible. |
 | **Owner passed to the constructor** | Rather than hardcoding `msg.sender`, the initial owner is an explicit argument, so the deployer key and the owner role do not have to be the same account. |
-| **Custom error `MaxSupplyExceeded`** | Cheaper than a revert string and it reports both the requested supply and the cap, which makes failures diagnosable. |
 | **Secrets never committed** | The private key lives in a git-ignored `.env` (or in Hardhat's encrypted keystore). Only `.env.example` is tracked. |
 
 ### Why a fixed 18 decimals
@@ -105,7 +133,7 @@ by default. Deviating from it is a well-known source of integration bugs, so
 ```bash
 npm install                  # install dependencies
 npx hardhat build            # compile the contract
-npx hardhat test             # run the 17-test suite
+npx hardhat test             # run the 18-test suite
 ```
 
 Deploying to BNB Smart Chain Testnet:
@@ -125,3 +153,5 @@ BscScan and adding the token to MetaMask — are in
   verification and usage guide.
 - [`documentation/whitepaper.md`](documentation/whitepaper.md) — what the token
   represents, its supply policy and its governance model.
+- [`documentation/defense-qa.md`](documentation/defense-qa.md) — question-and-answer sheet
+  (in Russian) covering the blockchain concepts and every design decision made here.
