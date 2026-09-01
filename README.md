@@ -23,7 +23,8 @@ verified on the **Ethereum Sepolia** public test network.
 .
 ├── README.md          # this file — the choices made and why
 ├── code/              # the smart contract source
-├── deployment/        # deployment script + the log of the actual deployment
+├── deployment/        # deployment script, the log of the actual deployment,
+│                      # and ops/ - one script per token operation
 ├── documentation/     # user guide + whitepaper
 └── test/              # automated test suite (18 tests)
 ```

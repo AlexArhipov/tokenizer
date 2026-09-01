@@ -207,6 +207,48 @@ await token.getOwner();                  // same value, BEP-20 spelling
 
 ---
 
+### 7.4 Doing it from the terminal
+
+Every operation also has a small script in [`../deployment/ops/`](../deployment/ops/), so
+the token can be demonstrated reproducibly instead of by clicking through a website. Each
+one prints the relevant state before and after, with the transaction hash and an explorer
+link.
+
+```bash
+# read everything: metadata, supply, and the list of callable functions
+npx hardhat run deployment/ops/state.js --network sepolia
+
+# move tokens
+TO=0xRecipient AMOUNT=10 npx hardhat run deployment/ops/transfer.js --network sepolia
+
+# destroy your own tokens, permanently
+AMOUNT=42 npx hardhat run deployment/ops/burn.js --network sepolia
+
+# grant a spender an allowance
+SPENDER=0xSpender AMOUNT=50 npx hardhat run deployment/ops/approve.js --network sepolia
+
+# show the failure paths - costs nothing, sends nothing
+npx hardhat run deployment/ops/revert.js --network sepolia
+```
+
+On PowerShell, set the variables first:
+
+```powershell
+$env:AMOUNT="42"; npx hardhat run deployment/ops/burn.js --network sepolia
+```
+
+`TOKEN_ADDRESS` overrides the contract the scripts talk to; without it they use the
+deployed Avivien42. Adding `--network bscTestnet` runs the same script against BNB Smart
+Chain instead.
+
+`revert.js` is worth a look: it uses `staticCall`, which executes the function against the
+current chain state on the node and returns the revert payload without ever broadcasting a
+transaction. That payload is decoded against the ABI, so the output is the custom error
+with its arguments - the balance held and the amount requested - rather than a bare
+"execution reverted".
+
+---
+
 ## 8. Public API reference
 
 ### Standard BEP-20 / ERC-20
